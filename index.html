@@ -197,12 +197,15 @@
     .checkbox-row { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; }
     .security-copy { color: var(--muted); font-size: 0.9rem; }
     .title-input { width: 100%; margin-bottom: 1rem; font-weight: 700; }
-    .history-list { display: grid; gap: 0.75rem; overflow: auto; }
-    .history-entry { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: stretch; }
-    .history-open { min-width: 0; text-align: left; }
+    .history-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: 0.15rem; overflow: auto; }
+    .history-entry { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 0.25rem; align-items: center; border-radius: 12px; }
+    .history-entry:has(.history-open:active) { background: var(--soft); }
+    .history-open { min-width: 0; min-height: 62px; border: 0; padding: 0.65rem 0.75rem; text-align: left; background: transparent; }
     .history-open strong, .history-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .history-open small { margin-top: 0.25rem; color: var(--muted); }
-    .history-delete { color: var(--accent); }
+    .history-open strong { font-weight: 600; }
+    .history-open small { margin-top: 0.2rem; color: var(--muted); font-size: 0.82rem; }
+    .history-delete { width: 40px; min-width: 40px; min-height: 40px; border: 0; padding: 0; color: var(--muted); background: transparent; font-size: 1.4rem; }
+    .history-delete:active { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 
     .drawer-backdrop {
       position: fixed;
@@ -227,7 +230,7 @@
       left: 0;
       display: flex;
       flex-direction: column;
-      width: min(86vw, 24rem);
+      width: min(80vw, 24rem);
       padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
       color: var(--text);
       background: var(--surface);
@@ -237,12 +240,18 @@
       transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 240ms;
     }
     .history-drawer.is-open { transform: translateX(0); visibility: visible; transition-delay: 0s; }
-    .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
     .drawer-header h2 { margin: 0; font-size: 1.45rem; }
     .drawer-close { width: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--soft); font-size: 1.5rem; }
-    .history-drawer .history-list { flex: 1; min-height: 0; margin-top: 0.75rem; }
-    .drawer-footer { padding-top: 0.75rem; border-top: 1px solid var(--border); }
-    .drawer-footer button { width: 100%; }
+    .drawer-section-title { margin: 0 0 0.45rem; font-size: 0.95rem; font-weight: 700; }
+    .history-drawer .history-list { flex: 1; min-height: 0; }
+    .drawer-footer { display: grid; gap: 0.35rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+    .drawer-footer button { width: 100%; border: 0; }
+    .api-settings { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; column-gap: 0.7rem; align-items: center; min-height: 62px; padding: 0.55rem; text-align: left; background: transparent; }
+    .api-settings::before { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; content: "API"; color: var(--primary-contrast); background: var(--primary); font-size: 0.7rem; font-weight: 800; }
+    .api-settings strong { align-self: end; }
+    .api-settings small { align-self: start; color: var(--muted); }
+    .clear-history { min-height: 44px; color: var(--accent); background: transparent; font-size: 0.86rem; }
 
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes orbit-wave { to { rotate: 360deg; } }
@@ -282,11 +291,8 @@
 <body data-state="idle">
   <header class="app-header">
     <div class="app-brand">
-      <button class="menu-button" type="button" data-open-history aria-controls="history-drawer" aria-expanded="false" aria-label="Apri storico"><span class="menu-icon" aria-hidden="true"></span></button>
+      <button class="menu-button" type="button" data-open-history aria-controls="history-drawer" aria-expanded="false" aria-label="Apri trascrizioni"><span class="menu-icon" aria-hidden="true"></span></button>
       <h1>Trascribo</h1>
-    </div>
-    <div class="header-actions">
-      <button type="button" data-open-settings aria-controls="settings-dialog" aria-label="Apri impostazioni">Impostazioni</button>
     </div>
   </header>
 
@@ -350,23 +356,24 @@
     </section>
   </main>
 
-  <button class="drawer-backdrop" type="button" data-drawer-backdrop aria-label="Chiudi storico" tabindex="-1"></button>
+  <button class="drawer-backdrop" type="button" data-drawer-backdrop aria-label="Chiudi trascrizioni" tabindex="-1"></button>
   <aside class="history-drawer" id="history-drawer" aria-labelledby="history-title" aria-hidden="true">
     <div class="drawer-header">
-      <h2 id="history-title">Storico</h2>
-      <button class="drawer-close" type="button" data-close-history aria-label="Chiudi storico">×</button>
+      <h2 id="history-title">Trascrizioni</h2>
+      <button class="drawer-close" type="button" data-close-history aria-label="Chiudi trascrizioni">×</button>
     </div>
-    <p class="security-copy">Le trascrizioni vengono salvate automaticamente su questo dispositivo.</p>
-    <p data-history-empty>Nessuna trascrizione nello storico.</p>
+    <p class="drawer-section-title">Recenti</p>
+    <p data-history-empty>Nessuna trascrizione.</p>
     <div class="history-list" data-history-list></div>
     <div class="drawer-footer">
-      <button type="button" data-clear-history>ELIMINA TUTTO</button>
+      <button class="api-settings" type="button" data-open-settings aria-controls="settings-dialog"><strong>API</strong><small>Chiave OpenAI</small></button>
+      <button class="clear-history" type="button" data-clear-history>Elimina tutte le trascrizioni</button>
     </div>
   </aside>
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog">
-      <h2 id="settings-title">Impostazioni</h2>
+      <h2 id="settings-title">API OpenAI</h2>
       <label for="api-key">Chiave API OpenAI</label>
       <input id="api-key" name="api-key" type="password" autocomplete="off" spellcheck="false">
       <button type="button" data-toggle-key aria-controls="api-key" aria-pressed="false">Mostra chiave</button>
@@ -724,7 +731,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'history-delete';
-        remove.textContent = 'Elimina';
+        remove.textContent = '×';
         remove.setAttribute('aria-label', `Elimina ${title.textContent}`);
         remove.addEventListener('click', () => {
           historyEntries = historyEntries.filter(item => item.id !== entry.id);
@@ -1365,6 +1372,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       renderHistory();
     });
     settingsButton.addEventListener('click', () => {
+      closeHistory(false);
       keyInput.value = apiKey;
       settingsMessage.textContent = '';
       if (typeof settingsDialog.showModal === 'function') settingsDialog.showModal();
