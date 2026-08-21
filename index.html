@@ -14,6 +14,9 @@
       --muted: #667085;
       --accent: #d92d20;
       --accent-contrast: #ffffff;
+      --primary: #2563eb;
+      --primary-contrast: #ffffff;
+      --soft: #eef2f7;
       --border: #d0d5dd;
       --focus: #2e90fa;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -45,7 +48,10 @@
       color: var(--text);
       background: var(--surface);
       cursor: pointer;
+      transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
     }
+
+    button:active { transform: scale(0.98); }
 
     button:focus-visible, input:focus-visible, textarea:focus-visible {
       outline: 3px solid var(--focus);
@@ -62,15 +68,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      min-height: calc(64px + env(safe-area-inset-top));
-      padding: env(safe-area-inset-top) 1rem 0;
+      min-height: calc(60px + env(safe-area-inset-top));
+      padding: env(safe-area-inset-top) 0.85rem 0;
       border-bottom: 1px solid var(--border);
       background: color-mix(in srgb, var(--surface) 92%, transparent);
     }
 
-    .app-header h1 { margin: 0; font-size: 1.25rem; }
+    .app-header h1 { margin: 0; font-size: 1.2rem; letter-spacing: -0.02em; }
     .header-actions { display: flex; gap: 0.5rem; }
-    .header-actions button { padding-inline: 0.75rem; }
+    .header-actions button { min-height: 42px; border: 0; border-radius: 999px; padding: 0.5rem 0.75rem; background: var(--soft); font-size: 0.9rem; }
 
     main {
       width: min(100%, 42rem);
@@ -85,6 +91,27 @@
       background: var(--surface);
       box-shadow: 0 8px 24px rgb(16 24 40 / 0.06);
     }
+
+    .error-panel { padding-block: clamp(1.5rem, 6vw, 2.5rem); }
+    .error-icon {
+      display: grid;
+      place-items: center;
+      width: 3.25rem;
+      height: 3.25rem;
+      margin-bottom: 1.25rem;
+      border-radius: 50%;
+      color: #b42318;
+      background: #fee4e2;
+      font-size: 1.6rem;
+      font-weight: 750;
+    }
+    .error-panel h2 { margin: 0; max-width: 18ch; font-size: clamp(1.55rem, 6vw, 2rem); line-height: 1.12; letter-spacing: -0.03em; }
+    .error-copy { margin: 1rem 0 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+    .error-actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
+    .primary-action { border-color: var(--primary); color: var(--primary-contrast); background: var(--primary); font-weight: 700; }
+    .secondary-action { border-color: transparent; background: var(--soft); }
+    .technical-details { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.9rem; }
+    .technical-details summary { cursor: pointer; }
 
     .status { margin: 0; text-align: center; font-size: 1.2rem; font-weight: 650; }
     .metrics { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
@@ -153,7 +180,17 @@
         --muted: #98a2b3;
         --border: #475467;
         --accent: #f04438;
+        --primary: #84adff;
+        --primary-contrast: #101828;
+        --soft: #344054;
       }
+      .error-icon { color: #fda29b; background: #55160c; }
+    }
+
+    @media (max-width: 23rem) {
+      .app-header { gap: 0.5rem; padding-inline: 0.65rem; }
+      .header-actions { gap: 0.25rem; }
+      .header-actions button { padding-inline: 0.55rem; font-size: 0.82rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -214,15 +251,19 @@
       </section>
     </section>
 
-    <section class="panel" data-view="error" role="alert" hidden>
-      <h2 tabindex="-1" data-focus-state="error">Non è stato possibile completare l’operazione</h2>
-      <p data-error-message>Controlla le indicazioni e riprova.</p>
-      <details>
+    <section class="panel error-panel" data-view="error" role="alert" hidden>
+      <div class="error-icon" aria-hidden="true">!</div>
+      <h2 tabindex="-1" data-focus-state="error" data-error-title>Qualcosa non ha funzionato</h2>
+      <p class="error-copy" data-error-message>Controlla le indicazioni e riprova.</p>
+      <div class="error-actions">
+        <button class="primary-action" type="button" data-recovery-action>RIPROVA</button>
+        <button class="secondary-action" type="button" data-dismiss-error>TORNA ALL’INIZIO</button>
+        <button class="secondary-action" type="button" data-use-original hidden>USA L’ORIGINALE</button>
+      </div>
+      <details class="technical-details">
         <summary>Dettagli tecnici</summary>
         <p data-error-detail></p>
       </details>
-      <button type="button" data-recovery-action>RIPROVA REGISTRAZIONE</button>
-      <button type="button" data-use-original hidden>USA L’ORIGINALE</button>
     </section>
   </main>
 
@@ -460,7 +501,9 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     const sizeOutput = document.querySelector('[data-recording-size]');
     const processingMessage = document.querySelector('[data-processing-message]');
     const errorMessage = document.querySelector('[data-error-message]');
+    const errorTitle = document.querySelector('[data-error-title]');
     const errorDetail = document.querySelector('[data-error-detail]');
+    const dismissErrorButton = document.querySelector('[data-dismiss-error]');
     const useOriginalButton = document.querySelector('[data-use-original]');
     const settingsButton = document.querySelector('[data-open-settings]');
     const settingsDialog = document.querySelector('#settings-dialog');
@@ -510,6 +553,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     let historySaveTimer = null;
     let sttController = null;
     let cleanupController = null;
+    let transcriptionRetryAllowed = true;
     let storageAvailable = false;
     const KEY_STORAGE = 'trascribo_api_key';
     const KEY_PERSISTENCE = 'trascribo_remember_key';
@@ -680,7 +724,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       }
       const recovery = {
         'error-recording': ['RIPROVA REGISTRAZIONE', true],
-        'error-transcription': ['RIPROVA TRASCRIZIONE', true],
+        'error-transcription': [transcriptionRetryAllowed ? 'RIPROVA TRASCRIZIONE' : 'REGISTRA DI NUOVO', true],
         'error-cleanup': ['RIPROVA PULIZIA', false]
       }[state] || ['RIPROVA REGISTRAZIONE', true];
       retryButton.textContent = recovery[0];
@@ -771,6 +815,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       if (!state.startsWith('error-')) {
         if (state === 'requesting-mic' || state === 'recording' || state === 'preparing') moveTo('error-recording');
       }
+      errorTitle.textContent = 'Registrazione non riuscita';
       errorMessage.textContent = message;
       errorDetail.textContent = api.sanitizeTechnicalDetail(detail || 'categoria: registrazione', '');
     }
@@ -841,9 +886,14 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
 
     function showApiError(kind, error) {
       const mapped = api.classifyOpenAIError(error, kind);
-      const localParseMessage = error && /JSON|STT|Output|Risposta/i.test(error.message || '') ? error.message : null;
-      errorMessage.textContent = localParseMessage || mapped.message;
-      const parts = [`categoria: ${mapped.category}`];
+      const emptyTranscript = kind === 'stt' && error && error.message === 'Testo STT vuoto';
+      transcriptionRetryAllowed = !emptyTranscript;
+      errorTitle.textContent = emptyTranscript ? 'Nessuna voce rilevata' : kind === 'stt' ? 'Trascrizione non riuscita' : 'Pulizia del testo non riuscita';
+      const localParseMessage = !emptyTranscript && error && /JSON|STT|Output|Risposta/i.test(error.message || '') ? error.message : null;
+      errorMessage.textContent = emptyTranscript
+        ? 'La registrazione sembra contenere silenzio o una voce troppo bassa. Registra di nuovo parlando vicino al microfono.'
+        : localParseMessage || mapped.message;
+      const parts = [`categoria: ${emptyTranscript ? 'audio senza parlato' : mapped.category}`];
       if (mapped.status) parts.push(`status: ${mapped.status}`);
       if (mapped.requestId) parts.push(`request id: ${mapped.requestId}`);
       errorDetail.textContent = api.sanitizeTechnicalDetail(parts.join('; '), apiKey);
@@ -853,6 +903,8 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     async function transcribeAudio(expectedOperation = operationId) {
       if (expectedOperation !== operationId || state !== 'transcribing') return;
       if (!apiKey.trim()) {
+        transcriptionRetryAllowed = true;
+        errorTitle.textContent = 'Manca la chiave API';
         errorMessage.textContent = 'Inserisci una chiave API nelle Impostazioni prima di trascrivere.';
         errorDetail.textContent = 'categoria: chiave assente';
         moveTo('error-transcription');
@@ -928,6 +980,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       if (!['idle', 'error-recording'].includes(state)) return;
       pageIsHiding = false;
       currentHistoryId = null;
+      transcriptionRetryAllowed = true;
       finalization = null;
       finalizationFailure = null;
       discardCurrentData();
@@ -1091,13 +1144,25 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     stopButton.addEventListener('click', () => stopRecording('manuale'));
     retryButton.addEventListener('click', () => {
       useOriginalButton.hidden = true;
-      if (state === 'error-transcription' && audioBlob) {
+      if (state === 'error-transcription' && audioBlob && transcriptionRetryAllowed) {
         moveTo('transcribing');
         void transcribeAudio(operationId);
+      } else if (state === 'error-transcription' && !transcriptionRetryAllowed) {
+        discardCurrentData();
+        discardTexts();
+        moveTo('idle');
+        void startRecording();
       } else if (state === 'error-cleanup' && originalTranscript) {
         moveTo('cleaning');
         void cleanTranscript(operationId);
       } else startRecording();
+    });
+    dismissErrorButton.addEventListener('click', () => {
+      if (!state.startsWith('error-')) return;
+      operationId += 1;
+      discardCurrentData();
+      discardTexts();
+      moveTo('idle');
     });
     useOriginalButton.addEventListener('click', () => {
       if (state !== 'error-cleanup' || !originalTranscript) return;
