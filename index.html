@@ -59,6 +59,7 @@
     }
 
     [hidden] { display: none !important; }
+    body.drawer-open { overflow: hidden; }
 
     .app-header {
       position: sticky;
@@ -75,8 +76,15 @@
     }
 
     .app-header h1 { margin: 0; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .app-brand { display: flex; align-items: center; gap: 0.65rem; }
     .header-actions { display: flex; gap: 0.5rem; }
     .header-actions button { min-height: 42px; border: 0; border-radius: 999px; padding: 0.5rem 0.75rem; background: var(--soft); font-size: 0.9rem; }
+    .menu-button { display: grid; place-items: center; width: 42px; padding: 0 !important; }
+    .menu-icon, .menu-icon::before, .menu-icon::after { display: block; width: 19px; height: 2px; border-radius: 999px; background: currentColor; }
+    .menu-icon { position: relative; }
+    .menu-icon::before, .menu-icon::after { position: absolute; left: 0; content: ""; }
+    .menu-icon::before { top: -6px; }
+    .menu-icon::after { top: 6px; }
 
     main {
       width: min(100%, 42rem);
@@ -117,7 +125,10 @@
     .metrics { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
 
     .record-button {
+      --level: 0;
       display: block;
+      position: relative;
+      isolation: isolate;
       width: 11rem;
       height: 11rem;
       margin: 2rem auto;
@@ -130,6 +141,34 @@
       letter-spacing: 0.04em;
       box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 15%, transparent);
     }
+    .record-button::before, .record-button::after {
+      position: absolute;
+      z-index: -1;
+      content: "";
+      pointer-events: none;
+      inset: -15px;
+      border: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+      border-radius: 50%;
+      opacity: 0;
+    }
+    body[data-state="recording"] .record-button {
+      box-shadow: 0 0 0 calc(10px + var(--level) * 13px) color-mix(in srgb, var(--accent) calc(18% + var(--level) * 24%), transparent);
+    }
+    body[data-state="recording"] .record-button::before {
+      opacity: calc(0.45 + var(--level) * 0.55);
+      border-radius: 43% 57% 51% 49% / 55% 43% 57% 45%;
+      transform: scale(calc(1 + var(--level) * 0.12));
+      animation: orbit-wave 2.1s linear infinite;
+    }
+    body[data-state="recording"] .record-button::after {
+      inset: -27px;
+      opacity: calc(0.18 + var(--level) * 0.42);
+      border-width: 2px;
+      border-radius: 54% 46% 42% 58% / 47% 56% 44% 53%;
+      transform: scale(calc(1 + var(--level) * 0.16));
+      animation: orbit-wave-reverse 3s linear infinite;
+    }
+    .record-label { position: relative; z-index: 1; }
 
     .spinner {
       width: 3rem;
@@ -158,14 +197,56 @@
     .checkbox-row { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; }
     .security-copy { color: var(--muted); font-size: 0.9rem; }
     .title-input { width: 100%; margin-bottom: 1rem; font-weight: 700; }
-    .history-list { display: grid; gap: 0.75rem; max-height: 60vh; overflow: auto; }
+    .history-list { display: grid; gap: 0.75rem; overflow: auto; }
     .history-entry { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: stretch; }
     .history-open { min-width: 0; text-align: left; }
     .history-open strong, .history-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .history-open small { margin-top: 0.25rem; color: var(--muted); }
     .history-delete { color: var(--accent); }
 
+    .drawer-backdrop {
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      border: 0;
+      border-radius: 0;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      opacity: 0;
+      background: rgb(16 24 40 / 0.48);
+      transition: opacity 220ms ease;
+      pointer-events: none;
+    }
+    .drawer-backdrop.is-open { opacity: 1; pointer-events: auto; }
+    .history-drawer {
+      position: fixed;
+      z-index: 21;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      width: min(86vw, 24rem);
+      padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
+      color: var(--text);
+      background: var(--surface);
+      box-shadow: 16px 0 40px rgb(16 24 40 / 0.18);
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 240ms;
+    }
+    .history-drawer.is-open { transform: translateX(0); visibility: visible; transition-delay: 0s; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+    .drawer-header h2 { margin: 0; font-size: 1.45rem; }
+    .drawer-close { width: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--soft); font-size: 1.5rem; }
+    .history-drawer .history-list { flex: 1; min-height: 0; margin-top: 0.75rem; }
+    .drawer-footer { padding-top: 0.75rem; border-top: 1px solid var(--border); }
+    .drawer-footer button { width: 100%; }
+
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes orbit-wave { to { rotate: 360deg; } }
+    @keyframes orbit-wave-reverse { to { rotate: -360deg; } }
 
     @media (min-width: 36rem) {
       main { padding-top: 2rem; }
@@ -200,9 +281,11 @@
 </head>
 <body data-state="idle">
   <header class="app-header">
-    <h1>Trascribo</h1>
+    <div class="app-brand">
+      <button class="menu-button" type="button" data-open-history aria-controls="history-drawer" aria-expanded="false" aria-label="Apri storico"><span class="menu-icon" aria-hidden="true"></span></button>
+      <h1>Trascribo</h1>
+    </div>
     <div class="header-actions">
-      <button type="button" data-open-history aria-controls="history-dialog">Storico</button>
       <button type="button" data-open-settings aria-controls="settings-dialog" aria-label="Apri impostazioni">Impostazioni</button>
     </div>
   </header>
@@ -211,7 +294,7 @@
     <section class="panel" data-view="idle" aria-labelledby="idle-title">
       <h2 class="status" id="idle-title" tabindex="-1" data-focus-state="idle">Pronto a registrare</h2>
       <p class="metrics">00:00 · 0 B</p>
-      <button class="record-button" type="button">REGISTRA</button>
+      <button class="record-button" type="button"><span class="record-label">REGISTRA</span></button>
     </section>
 
     <section class="panel" data-view="requesting-mic" aria-live="polite" hidden>
@@ -222,7 +305,7 @@
     <section class="panel" data-view="recording" aria-live="polite" hidden>
       <h2 class="status" tabindex="-1" data-focus-state="recording">Registrazione in corso</h2>
       <p class="metrics"><time data-recording-time>00:00</time> · <span data-recording-size>0 B</span></p>
-      <button class="record-button" type="button">STOP</button>
+      <button class="record-button" type="button"><span class="record-label">STOP</span></button>
     </section>
 
     <section class="panel" data-view="processing" aria-live="polite" aria-busy="true" hidden>
@@ -267,18 +350,19 @@
     </section>
   </main>
 
-  <dialog id="history-dialog" aria-labelledby="history-title">
-    <form method="dialog">
-      <h2 id="history-title">Storico trascrizioni</h2>
-      <p class="security-copy">Salvato automaticamente solo su questo dispositivo.</p>
-      <p data-history-empty>Nessuna trascrizione nello storico.</p>
-      <div class="history-list" data-history-list></div>
-      <div class="actions">
-        <button type="button" data-clear-history>ELIMINA TUTTO</button>
-        <button type="submit" value="cancel">Chiudi</button>
-      </div>
-    </form>
-  </dialog>
+  <button class="drawer-backdrop" type="button" data-drawer-backdrop aria-label="Chiudi storico" tabindex="-1"></button>
+  <aside class="history-drawer" id="history-drawer" aria-labelledby="history-title" aria-hidden="true">
+    <div class="drawer-header">
+      <h2 id="history-title">Storico</h2>
+      <button class="drawer-close" type="button" data-close-history aria-label="Chiudi storico">×</button>
+    </div>
+    <p class="security-copy">Le trascrizioni vengono salvate automaticamente su questo dispositivo.</p>
+    <p data-history-empty>Nessuna trascrizione nello storico.</p>
+    <div class="history-list" data-history-list></div>
+    <div class="drawer-footer">
+      <button type="button" data-clear-history>ELIMINA TUTTO</button>
+    </div>
+  </aside>
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog">
@@ -508,7 +592,9 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     const settingsButton = document.querySelector('[data-open-settings]');
     const settingsDialog = document.querySelector('#settings-dialog');
     const historyButton = document.querySelector('[data-open-history]');
-    const historyDialog = document.querySelector('#history-dialog');
+    const historyDrawer = document.querySelector('#history-drawer');
+    const closeHistoryButton = document.querySelector('[data-close-history]');
+    const drawerBackdrop = document.querySelector('[data-drawer-backdrop]');
     const historyList = document.querySelector('[data-history-list]');
     const historyEmpty = document.querySelector('[data-history-empty]');
     const clearHistoryButton = document.querySelector('[data-clear-history]');
@@ -531,6 +617,10 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     let state = 'idle';
     let operationId = 0;
     let activeStream = null;
+    let audioContext = null;
+    let audioAnalyser = null;
+    let audioSource = null;
+    let audioFrame = null;
     let activeRecorder = null;
     let activeFormat = null;
     let chunks = [];
@@ -554,6 +644,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
     let sttController = null;
     let cleanupController = null;
     let transcriptionRetryAllowed = true;
+    let swipeStart = null;
     let storageAvailable = false;
     const KEY_STORAGE = 'trascribo_api_key';
     const KEY_PERSISTENCE = 'trascribo_remember_key';
@@ -646,6 +737,25 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       }
     }
 
+    function openHistory() {
+      renderHistory();
+      historyDrawer.classList.add('is-open');
+      drawerBackdrop.classList.add('is-open');
+      historyDrawer.setAttribute('aria-hidden', 'false');
+      historyButton.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('drawer-open');
+      if (typeof closeHistoryButton.focus === 'function') closeHistoryButton.focus();
+    }
+
+    function closeHistory(restoreFocus = true) {
+      historyDrawer.classList.remove('is-open');
+      drawerBackdrop.classList.remove('is-open');
+      historyDrawer.setAttribute('aria-hidden', 'true');
+      historyButton.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('drawer-open');
+      if (restoreFocus && typeof historyButton.focus === 'function') historyButton.focus();
+    }
+
     function createHistoryDraft(text) {
       const now = new Date().toISOString();
       const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, title: fallbackTitle(text), original: text, markdown: text, createdAt: now, updatedAt: now, status: 'original' };
@@ -688,6 +798,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       if (sttController) sttController.abort();
       if (cleanupController) cleanupController.abort();
       stopTimer();
+      stopAudioVisualizer();
       const recorder = activeRecorder;
       activeRecorder = null;
       if (recorder && recorder.state !== 'inactive') {
@@ -707,7 +818,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       resultMessage.textContent = '';
       state = 'result';
       renderState(true);
-      if (typeof historyDialog.close === 'function') historyDialog.close();
+      closeHistory(false);
     }
 
     historyEntries = loadHistory();
@@ -765,6 +876,51 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
         try { track.stop(); } catch { /* cleanup best-effort */ }
       }
       if (stream === activeStream) activeStream = null;
+    }
+
+    function stopAudioVisualizer() {
+      if (audioFrame !== null && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(audioFrame);
+      audioFrame = null;
+      try { if (audioSource) audioSource.disconnect(); } catch { /* visualizzazione opzionale */ }
+      try { if (audioAnalyser) audioAnalyser.disconnect(); } catch { /* visualizzazione opzionale */ }
+      const context = audioContext;
+      audioSource = null;
+      audioAnalyser = null;
+      audioContext = null;
+      if (context && typeof context.close === 'function') context.close().catch(() => {});
+      if (stopButton.style && typeof stopButton.style.removeProperty === 'function') stopButton.style.removeProperty('--level');
+    }
+
+    function startAudioVisualizer(stream, expectedOperation) {
+      stopAudioVisualizer();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass || typeof window.requestAnimationFrame !== 'function') return;
+      try {
+        audioContext = new AudioContextClass();
+        audioAnalyser = audioContext.createAnalyser();
+        audioAnalyser.fftSize = 256;
+        audioAnalyser.smoothingTimeConstant = 0.78;
+        audioSource = audioContext.createMediaStreamSource(stream);
+        audioSource.connect(audioAnalyser);
+        if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+        const samples = new Uint8Array(audioAnalyser.fftSize);
+        let displayedLevel = 0;
+        const draw = () => {
+          if (expectedOperation !== operationId || state !== 'recording' || pageIsHiding || !audioAnalyser) return;
+          audioAnalyser.getByteTimeDomainData(samples);
+          let energy = 0;
+          for (const sample of samples) {
+            const normalized = (sample - 128) / 128;
+            energy += normalized * normalized;
+          }
+          const rms = Math.sqrt(energy / samples.length);
+          const target = Math.min(1, Math.max(0.08, (rms - 0.008) * 8));
+          displayedLevel = displayedLevel * 0.72 + target * 0.28;
+          stopButton.style.setProperty('--level', displayedLevel.toFixed(3));
+          audioFrame = window.requestAnimationFrame(draw);
+        };
+        draw();
+      } catch { stopAudioVisualizer(); }
     }
 
     async function releaseWakeLocks(ownedLocks = [...wakeLocks], ownedRequest = wakeLockRequest) {
@@ -1037,6 +1193,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       recordingStartedAt = Date.now();
       updateMetrics();
       timerId = setInterval(updateMetrics, 250);
+      startAudioVisualizer(stream, currentOperation);
       acquireWakeLock(currentOperation);
     }
 
@@ -1049,6 +1206,7 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
         ? 'Limite prudenziale raggiunto: registrazione arrestata automaticamente. Preparazione della nota in corso…'
         : 'La nota viene preparata, trascritta e ripulita.';
       stopTimer();
+      stopAudioVisualizer();
       const recorder = activeRecorder;
       const stream = activeStream;
       const format = activeFormat;
@@ -1120,11 +1278,13 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
 
     function pagehideCleanup() {
       flushHistorySave();
+      closeHistory(false);
       pageIsHiding = true;
       operationId += 1;
       if (sttController) sttController.abort();
       if (cleanupController) cleanupController.abort();
       stopTimer();
+      stopAudioVisualizer();
       const recorder = activeRecorder;
       activeRecorder = null;
       if (recorder && recorder.state !== 'inactive') {
@@ -1174,9 +1334,29 @@ Genera inoltre un titolo breve e specifico, nello stile dei titoli automatici de
       useOriginalButton.hidden = true;
       moveTo('result');
     });
-    historyButton.addEventListener('click', () => {
-      renderHistory();
-      if (typeof historyDialog.showModal === 'function') historyDialog.showModal();
+    historyButton.addEventListener('click', openHistory);
+    closeHistoryButton.addEventListener('click', () => closeHistory());
+    drawerBackdrop.addEventListener('click', () => closeHistory());
+    document.addEventListener('touchstart', event => {
+      if (!event.touches || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const drawerOpen = historyDrawer.classList.contains('is-open');
+      if (!drawerOpen && touch.clientX > 28) return;
+      swipeStart = { x: touch.clientX, y: touch.clientY, drawerOpen };
+    }, { passive: true });
+    document.addEventListener('touchend', event => {
+      if (!swipeStart || !event.changedTouches || event.changedTouches.length !== 1) { swipeStart = null; return; }
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - swipeStart.x;
+      const dy = Math.abs(touch.clientY - swipeStart.y);
+      if (Math.abs(dx) > 56 && Math.abs(dx) > dy * 1.25) {
+        if (!swipeStart.drawerOpen && dx > 0) openHistory();
+        else if (swipeStart.drawerOpen && dx < 0) closeHistory();
+      }
+      swipeStart = null;
+    }, { passive: true });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && historyDrawer.classList.contains('is-open')) closeHistory();
     });
     clearHistoryButton.addEventListener('click', () => {
       historyEntries = [];
